@@ -100,10 +100,17 @@ export function paint(
   });
 }
 
-// A CSS colour as the page computes it: rgb(...), rgba(...) or #rrggbb.
+// A CSS colour as the page computes it: rgb(...), rgba(...) or hex. The build
+// minifies a token's rgba(...) to #rrggbbaa, which a custom property keeps.
 export function rgba(css: string): Rgba {
-  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(css.trim());
-  if (hex) return [parseInt(hex[1]!, 16), parseInt(hex[2]!, 16), parseInt(hex[3]!, 16), 255];
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(css.trim())?.[1];
+  if (hex) {
+    const full = hex.length <= 4 ? hex.replace(/./g, '$&$&') : hex;
+    const [r = 0, g = 0, b = 0, a = 255] = (full.match(/../g) ?? []).map((pair) =>
+      parseInt(pair, 16)
+    );
+    return [r, g, b, a];
+  }
   const parts =
     /rgba?\(([^)]+)\)/
       .exec(css)?.[1]

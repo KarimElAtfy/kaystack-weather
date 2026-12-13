@@ -94,6 +94,9 @@ test('draws no data as thin diagonal lines, not whole cells', () => {
 
 test('reads colours as the browser computes them', () => {
   expect(rgba('#2a6fd0')).toEqual([42, 111, 208, 255]);
+  expect(rgba('#464e5a80')).toEqual([70, 78, 90, 128]);
+  expect(rgba('#fff')).toEqual([255, 255, 255, 255]);
+  expect(rgba('#0008')).toEqual([0, 0, 0, 136]);
   expect(rgba('rgba(70, 78, 90, 0.55)')).toEqual([70, 78, 90, 140]);
   expect(rgba('rgb(31 79 134)')).toEqual([31, 79, 134, 255]);
 });
