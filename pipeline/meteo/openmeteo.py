@@ -121,6 +121,20 @@ def _params(points: list[Station], variables: list[str], model: str) -> dict[str
     }
 
 
+def _body(response: requests.Response) -> bytes:
+    """The answer, once it reads as JSON. A stream that times out on Open-Meteo's side
+    still ends a 200 answer, with a line of plain text instead of the data."""
+    try:
+        body = response.json()
+    except ValueError as error:
+        raise requests.RequestException(
+            f"no JSON from {response.url}: {response.text[:80]!r}"
+        ) from error
+    if isinstance(body, dict) and body.get("error"):
+        raise requests.RequestException(f"error from {response.url}: {body.get('reason')}")
+    return response.content
+
+
 def _fetch(
     lake: Store,
     http: requests.Session,
@@ -135,7 +149,7 @@ def _fetch(
         "request": response.url,
         "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
-    data = gzip.compress(response.content, mtime=0)
+    data = gzip.compress(_body(response), mtime=0)
     lake.put_new("raw", name, data, "application/gzip", metadata)
 
 
@@ -170,7 +184,7 @@ def fetch_run(
         "request": response.url,
         "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
-    data = gzip.compress(response.content, mtime=0)
+    data = gzip.compress(_body(response), mtime=0)
     lake.put_new("raw", name, data, "application/gzip", metadata)
     return True
 
@@ -283,6 +297,7 @@ def _fetch_newest(
     params = _params(points, ENSEMBLE_VARIABLES, model)
     response = http.get(ENSEMBLE, params=params, timeout=(5, 60))
     response.raise_for_status()
+    body = _body(response)
     after = meta(http, ENSEMBLE_HOST, domain)["last_run_initialisation_time"]
     if datetime.fromtimestamp(after, UTC) != run_init:
         raise requests.RequestException(f"{model} moved on from run {run_init} during the fetch")
@@ -294,9 +309,7 @@ def _fetch_newest(
         "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     name = raw_name("open-meteo", run_init, f"ens-{model}", "json.gz")
-    lake.put_new(
-        "raw", name, gzip.compress(response.content, mtime=0), "application/gzip", metadata
-    )
+    lake.put_new("raw", name, gzip.compress(body, mtime=0), "application/gzip", metadata)
     log.info("open-meteo: stored %s run %s", model, run_init)
 
 

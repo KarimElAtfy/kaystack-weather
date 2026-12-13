@@ -144,6 +144,19 @@ def test_after_an_outage_eight_runs_are_caught_up_at_a_time(lake, all_towns):
     assert asked(replay) == [stamp(latest - k * THREE_HOURS) for k in range(7, -1, -1)]
 
 
+def test_an_answer_that_is_not_json_is_not_kept(lake, all_towns):
+    latest = run_slot(3)
+    archive(lake, latest - THREE_HOURS)
+    routes = d2_routes(latest, latest + timedelta(hours=2))
+    timeout = b"Unexpected error while streaming data: timeoutReached"
+    routes[("GET", openmeteo.SINGLE_RUNS)] = (200, timeout, {})
+    http, _ = replaying(routes)
+    with pytest.raises(RuntimeError, match="icon_d2"):
+        collect(lake, all_towns, http)
+    assert not lake.exists("raw", raw_name("open-meteo", latest, "icon_d2", "json.gz"))
+    assert not lake.exists("raw", openmeteo.missing_name(latest, "icon_d2"))
+
+
 def test_a_model_never_archived_starts_from_its_newest_run(lake, all_towns):
     latest = run_slot(3)
     http, replay = replaying(d2_routes(latest, latest + timedelta(hours=2)))
