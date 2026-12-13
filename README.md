@@ -21,20 +21,27 @@ Layout:
 
 ## Cost
 
-Measured over the first seven complete days of collection, 18 to 24 October 2026, from Azure Cost Management and the storage and Function metrics, then multiplied by 30/7. EUR before VAT.
+Measured over November 2026, the first full calendar month, from Azure Cost Management. EUR before VAT.
 
-| Line | Week | Month |
-| --- | --- | --- |
-| Function host storage | 0.096 | 0.41 |
-| Public storage: status, site data, radar | 0.022 | 0.10 |
-| Data lake | 0.014 | 0.06 |
-| Key Vault and state | 0.002 | 0.01 |
-| Total | 0.135 | 0.58 |
+| Line | November |
+| --- | --- |
+| Function host storage | 0.49 |
+| Public storage: status, site data, radar | 0.35 |
+| Data lake | 0.16 |
+| Key Vault and state | 0.00 |
+| Total | 1.01 |
 
-Compute, about 34,000 GB-s a month, and logs, about 0.14 GB a month, stay inside Azure's free grants. With VAT the month comes to about EUR 0.71.
+Compute, about 32,700 GB-s and 10,600 runs in November, and logs, about 0.14 GB, stay inside Azure's free grants, and the Static Web App is on the free plan. With VAT the month comes to about EUR 1.23. The first week, 18 to 24 October, came to EUR 0.135, or EUR 0.58 a month, only because the storage accounts' free monthly operations were not used up until 22 October; usage has not grown since.
 
 ## First week of data
 
 On those seven days every radar frame, ARPA value, METAR, MOSMIX issue and Yr forecast was stored, checked against counts from the sources. Every deterministic model run Open-Meteo published is in the archive; some were first missed by the hourly job and fetched again from Open-Meteo's Single Runs. Five ensemble runs are missing and cannot be recovered, because Open-Meteo keeps no past ensemble runs: one ICON-CH1 and one ICON-CH2 run on 22 October, and three ECMWF IFS runs on 23 and 24 October. They fall where Open-Meteo published no deterministic run or cut the IFS ensemble to fewer runs a day, so they were probably never published.
+
+## Gaps since
+
+Between 3 and 13 November Open-Meteo six times answered a run request with a line of error text instead of the data, and the hourly job stored it as the run. Every later read of those runs failed, so the forecast was not refreshed for 19 hours in all and 3, 8, 10 and 13 November got no daily tables until 13 December, when the six runs were fetched again from Single Runs and the days rebuilt. From 30 November to 2 December ICON-D2 and ICON-EU stalled and 14 of their runs were not asked again afterwards; they were fetched the same way. The collection now keeps only answers that read as JSON and fills a gap from its oldest run.
+
+Lost for good: the issued forecasts of those 19 hours, which were never made and so were not archived, and 20 ensemble runs between 13 November and 3 December, which Open-Meteo no longer serves.
+
 
 MIT license.

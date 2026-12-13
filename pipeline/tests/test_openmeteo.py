@@ -136,12 +136,39 @@ def test_a_newest_run_single_runs_lacks_yet_is_asked_again(lake, all_towns):
     assert not lake.exists("raw", openmeteo.missing_name(latest, "icon_d2"))
 
 
-def test_after_an_outage_eight_runs_are_caught_up_at_a_time(lake, all_towns):
+def test_after_an_outage_the_oldest_runs_and_the_newest_are_caught_up_first(lake, all_towns):
     latest = run_slot(3)
     archive(lake, latest - 10 * THREE_HOURS)
     http, replay = replaying(d2_routes(latest, latest + timedelta(hours=2)))
     collect(lake, all_towns, http)
-    assert asked(replay) == [stamp(latest - k * THREE_HOURS) for k in range(7, -1, -1)]
+    oldest = [stamp(latest - k * THREE_HOURS) for k in range(9, 2, -1)]
+    assert asked(replay) == [*oldest, stamp(latest)]
+
+    collect(lake, all_towns, http)
+    rest = [stamp(latest - k * THREE_HOURS) for k in (2, 1)]
+    assert asked(replay) == [*oldest, stamp(latest), *rest]
+
+
+def test_a_run_missing_between_two_held_ones_is_asked(lake, all_towns):
+    latest = run_slot(3)
+    for k in (3, 1, 0):
+        archive(lake, latest - k * THREE_HOURS)
+    http, replay = replaying(d2_routes(latest, latest + timedelta(hours=2)))
+    collect(lake, all_towns, http)
+    assert asked(replay) == [stamp(latest - 2 * THREE_HOURS)]
+
+
+def test_an_answer_that_is_not_json_is_not_kept(lake, all_towns):
+    latest = run_slot(3)
+    archive(lake, latest - THREE_HOURS)
+    routes = d2_routes(latest, latest + timedelta(hours=2))
+    timeout = b"Unexpected error while streaming data: timeoutReached"
+    routes[("GET", openmeteo.SINGLE_RUNS)] = (200, timeout, {})
+    http, _ = replaying(routes)
+    with pytest.raises(RuntimeError, match="icon_d2"):
+        collect(lake, all_towns, http)
+    assert not lake.exists("raw", raw_name("open-meteo", latest, "icon_d2", "json.gz"))
+    assert not lake.exists("raw", openmeteo.missing_name(latest, "icon_d2"))
 
 
 def test_a_model_never_archived_starts_from_its_newest_run(lake, all_towns):
