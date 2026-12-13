@@ -206,15 +206,22 @@ def archived(lake: Store, days: list[date]) -> dict[str, dict[datetime, bool]]:
 
 
 def due(held: Collection[datetime], newest: datetime, step: timedelta) -> list[datetime]:
-    """The runs after the last one held, up to `newest`, at most CATCH_UP of them."""
+    """The runs missing since the first one held, up to `newest`, at most CATCH_UP of
+    them: the oldest first, so a gap longer than one check is filled over the next
+    ones instead of being left behind, and the newest missing one always, so the site
+    stays fresh."""
     if not held:
         return [newest]
-    runs: list[datetime] = []
+    gaps: list[datetime] = []
     run = newest
-    while run > max(held) and len(runs) < CATCH_UP:
-        runs.append(run)
+    while run > min(held):
+        if run not in held:
+            gaps.append(run)
         run -= step
-    return runs[::-1]
+    gaps.reverse()
+    if len(gaps) > CATCH_UP:
+        gaps = [*gaps[: CATCH_UP - 1], gaps[-1]]
+    return gaps
 
 
 def collect_runs(
