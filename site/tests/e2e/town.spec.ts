@@ -137,10 +137,10 @@ test('never calls a value corrected that did not get the correction', async ({
   await expect(h48.locator('.legend')).toContainText('temperatura, media dei modelli');
   await expect(h48.locator('.foot')).toContainText('Oggi la correzione non è disponibile');
   const d10 = page.locator('#giorni-10');
-  await expect(d10.locator('.note')).toHaveText(
-    'Minima e massima senza correzione: oggi la correzione non è disponibile.'
+  await expect(d10.locator('.note')).toHaveCount(0);
+  await expect(d10.locator('.foot')).toHaveText(
+    'Oggi la correzione non è disponibile: minima e massima sono la media dei modelli.'
   );
-  await expect(d10.locator('.foot')).toContainText('Minima e massima sono la media dei modelli');
   // "Nessun valore è corretto" and "non corretta" are allowed: they say the opposite.
   const text = ((await page.locator('body').textContent()) ?? '')
     .toLowerCase()

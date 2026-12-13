@@ -223,7 +223,7 @@ Under Adesso: one sentence on rain in the next 12 hours, two figures, and six ce
 | `d10.note_raw`               | avviso sopra la tabella, quando minima o massima non sono corrette  | riga | Minima e massima senza correzione: oggi la correzione non è disponibile.                        |
 | `d10.note_raw_min`           | come sopra, solo la minima                                          | riga | Minima senza correzione: oggi la correzione non è disponibile.                                  |
 | `d10.note_raw_max`           | come sopra, solo la massima                                         | riga | Massima senza correzione: oggi la correzione non è disponibile.                                 |
-| `d10.footnote_raw`           | al posto di d10.footnote, quando minima e massima non sono corrette | riga | Minima e massima sono la media dei modelli: oggi la correzione non è disponibile.               |
+| `d10.footnote_raw`           | al posto di d10.footnote, quando minima e massima non sono corrette | riga | Oggi la correzione non è disponibile: minima e massima sono la media dei modelli.               |
 | `d10.footnote`               | sotto la tabella                                                    | riga | Minima e massima corrette sulla stazione.                                                       |
 
 ## Radar

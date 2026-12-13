@@ -199,7 +199,8 @@
       </pattern>
     </defs>
   </svg>
-  {#if note}
+  <!-- With neither corrected the footnote says it; the note is for only one. -->
+  {#if note && !raw}
     <p class="note info"><Icon name="info" /><span>{t(note)}</span></p>
   {/if}
   <div class="key" aria-hidden="true">
