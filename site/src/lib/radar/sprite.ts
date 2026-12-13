@@ -68,18 +68,49 @@ export function aroundTown(
 
 export type Rgba = [number, number, number, number];
 
-// palette[i] is the colour of index i; index 0 stays transparent.
-export function paint(frame: Uint8Array, palette: Rgba[], target: Uint8ClampedArray): void {
+// The canvas draws each radar cell as SCALE x SCALE pixels, so that where the
+// radar sees nothing the hatch can be thin diagonal lines, as in the legend,
+// rather than whole cells in a checker.
+export const SCALE = 4;
+const PERIOD = 3 * SCALE;
+const LINE = 2;
+
+// palette[i] is the colour of index i; index 0 stays transparent. target holds
+// (width * SCALE) x (height * SCALE) pixels.
+export function paint(
+  frame: Uint8Array,
+  palette: Rgba[],
+  target: Uint8ClampedArray,
+  width: number
+): void {
+  const clear: Rgba = [0, 0, 0, 0];
+  const line = palette[HATCH_LINE] ?? clear;
+  const wide = width * SCALE;
   frame.forEach((index, i) => {
-    const colour: Rgba = index === NO_RAIN ? [0, 0, 0, 0] : (palette[index] ?? [0, 0, 0, 0]);
-    target.set(colour, i * 4);
+    const cx = (i % width) * SCALE;
+    const cy = Math.floor(i / width) * SCALE;
+    const hatch = isHatch(index);
+    const colour = index === NO_RAIN || hatch ? clear : (palette[index] ?? clear);
+    for (let y = cy; y < cy + SCALE; y++) {
+      for (let x = cx; x < cx + SCALE; x++) {
+        const own = hatch && (x + y) % PERIOD < LINE ? line : colour;
+        target.set(own, (y * wide + x) * 4);
+      }
+    }
   });
 }
 
-// A CSS colour as the page computes it: rgb(...), rgba(...) or #rrggbb.
+// A CSS colour as the page computes it: rgb(...), rgba(...) or hex. The build
+// minifies a token's rgba(...) to #rrggbbaa, which a custom property keeps.
 export function rgba(css: string): Rgba {
-  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(css.trim());
-  if (hex) return [parseInt(hex[1]!, 16), parseInt(hex[2]!, 16), parseInt(hex[3]!, 16), 255];
+  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(css.trim())?.[1];
+  if (hex) {
+    const full = hex.length <= 4 ? hex.replace(/./g, '$&$&') : hex;
+    const [r = 0, g = 0, b = 0, a = 255] = (full.match(/../g) ?? []).map((pair) =>
+      parseInt(pair, 16)
+    );
+    return [r, g, b, a];
+  }
   const parts =
     /rgba?\(([^)]+)\)/
       .exec(css)?.[1]
